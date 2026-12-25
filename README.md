@@ -11,23 +11,23 @@ The project covers data ingestion, cleaning, transformation, workflow orchestrat
 
 ```text
 Synthetic Sales Data (CSV)
-          |
-          v
+         |
+         v
 BRONZE
 Raw CSV in Unity Catalog Volume
-          |
-          v
+         |
+         v
 SILVER
 Data cleaning with Python and pandas
 Conversion to Spark DataFrame
 Storage as Delta table
-          |
-          v
+         |
+         v
 GOLD
 SQL aggregation of monthly sales
 Storage as Delta table
-          |
-          v
+         |
+         v
 ANALYTICS
 Databricks Dashboard
 Monthly Revenue | Revenue by City
@@ -168,19 +168,48 @@ databricks-sales-data-pipeline/
 
 1. Set up a Databricks workspace with access to Unity Catalog.
 2. Upload `data/sample_sales.csv` to a Unity Catalog Volume using the filename `data_engineering_50_verkaufsdaten.csv`.
-3. Import and run `01_Silver_Cleaning.py` to generate the Silver table.
-4. Execute `02_Gold_Monthly_Revenue.sql` to generate the Gold table.
-5. Run `03_Analysis_Queries.sql` for additional sales analysis.
+3. Import and run `notebooks/01_Silver_Cleaning.py` to generate the Silver table.
+4. Execute `notebooks/02_Gold_Monthly_Revenue.sql` to generate the Gold table.
+5. Run `notebooks/03_Analysis_Queries.sql` for additional sales analysis.
 6. Create the dashboard using the resulting tables.
 7. Optionally configure a Databricks Job to orchestrate Silver and Gold processing.
 
 ## Validation and Limitations
 
-- The original Silver-to-Gold Databricks Job completed successfully.
-- The cleaned GitHub version of the Silver script has not yet been independently rerun in Databricks.
-- The current pipeline reprocesses a static CSV dataset rather than incrementally ingesting new files.
-- The Silver and Gold tables are replaced during each pipeline execution.
+### Successful Silver Pipeline Validation
+
+The refactored Silver script was successfully executed in Databricks using a separate test table:
+
+`workspace.default.verkaufsdaten_silver_test`
+
+**Validation results:**
+
+| Metric | Result |
+|---|---:|
+| Original sales records | 50 |
+| Cleaned Silver records | 47 |
+| Records saved to the test Delta table | 47 |
+| Missing values in revenue-related columns | 0 |
+| Remaining missing product ratings | 4 |
+
+The test confirmed that the refactored Python code could process the source CSV and persist the cleaned records as a Delta table without overwriting the original Silver table.
+
+### Pipeline Validation
+
+The original Databricks workflow was also executed successfully.
+
+Both tasks completed without errors:
+
+- Silver data cleaning
+- Gold monthly aggregation
+
+### Current Limitations
+
+- The pipeline processes a static CSV dataset rather than incrementally ingesting new files.
+- The Silver table is overwritten during each execution.
+- The Gold table is recreated during each execution.
 - The dataset is synthetic and does not contain real customer information.
+- The refactored Silver script has been validated separately; the complete scheduled workflow has not yet been rerun with the refactored script.
 
 ## Future Improvements
 
@@ -195,4 +224,3 @@ databricks-sales-data-pipeline/
 This project was developed to apply Data Engineering concepts in a practical environment, including data preparation, Delta Lake storage, SQL-based analytics, workflow automation and business-oriented visualization.
 
 It serves as a portfolio project for **Working Student opportunities in Data Engineering, Data Analytics and Business Intelligence**.
-
