@@ -1,96 +1,198 @@
+
 # Sales Data Engineering Pipeline | Databricks
 
-A portfolio project demonstrating a **Bronze → Silver → Gold** analytics workflow in Databricks, including data quality checks, Delta Lake tables, SQL aggregations, a scheduled multi-task job, and a sales dashboard.
+An end-to-end Data Engineering portfolio project demonstrating a **Bronze → Silver → Gold** data pipeline using Databricks, Python, pandas, Apache Spark, Delta Lake and SQL.
 
-> **Dataset:** Small, synthetic sales dataset (50 input rows). This is an educational project, not a production-scale benchmark.
+The project covers data ingestion, cleaning, transformation, workflow orchestration and interactive sales analytics.
+
+> **Dataset:** 50 synthetic sales records. This is an educational portfolio project designed to demonstrate practical Data Engineering concepts.
 
 ## Architecture
 
 ```text
-Synthetic sales CSV (50 rows)
-         |
-         v
-Bronze / Unity Catalog Volume (raw CSV)
-         |
-         v
-Silver: Python + pandas cleaning -> Spark DataFrame -> Delta table (47 rows)
-         |
-         v
-Gold: SQL monthly aggregation -> Delta table (8 months)
-         |
-         v
-Databricks Dashboard: monthly revenue and revenue by city
+Synthetic Sales Data (CSV)
+          |
+          v
+BRONZE
+Raw CSV in Unity Catalog Volume
+          |
+          v
+SILVER
+Data cleaning with Python and pandas
+Conversion to Spark DataFrame
+Storage as Delta table
+          |
+          v
+GOLD
+SQL aggregation of monthly sales
+Storage as Delta table
+          |
+          v
+ANALYTICS
+Databricks Dashboard
+Monthly Revenue | Revenue by City
 ```
 
-A Databricks Job orchestrates the Silver and Gold notebooks in sequence and was tested with successful task runs. A daily schedule was configured in the Databricks UI.
+The Silver and Gold processing steps are orchestrated through a **Databricks Job** with sequential task dependencies.
 
-## Technologies
+A daily execution schedule was configured, and the original workflow was successfully executed.
 
-- **Databricks** and **Unity Catalog** — notebooks, managed volume, tables and job orchestration
-- **Python** and **pandas** — CSV ingestion, data quality handling and feature preparation
-- **Apache Spark / PySpark** — conversion to a Spark DataFrame and writing Delta tables
-- **Delta Lake** — persisted Silver and Gold tables
-- **SQL** — monthly revenue aggregation and analysis queries
-- **Databricks AI/BI Dashboards** — visualizations
+## Technology Stack
 
-## Data transformations
+| Technology | Application |
+|---|---|
+| Databricks | Data processing, notebooks and workflow orchestration |
+| Python and pandas | Data ingestion, cleaning and transformation |
+| Apache Spark / PySpark | Spark DataFrame creation and Delta table storage |
+| SQL | Data aggregation and sales analytics |
+| Delta Lake | Storage of Silver and Gold tables |
+| Unity Catalog | Data organization and table management |
+| Databricks Jobs | Automated, dependent pipeline tasks |
+| Databricks AI/BI Dashboards | Data visualization |
 
-The Silver processing logic:
-1. Removes exact duplicate rows.
-2. Fills missing city values and standardizes city capitalization.
-3. Treats negative quantities as invalid and imputes missing quantities with the median.
-4. Fills missing unit prices with the median and missing discounts with 0%.
-5. Removes rows with non-positive prices or discounts outside 0–100%.
-6. Calculates `umsatz_eur = menge * einzelpreis_eur * (1 - rabatt_prozent / 100)` and converts data types.
-7. Writes a Delta table to `workspace.default.verkaufsdaten_silver`.
+## Data Processing
 
-The Gold query groups Silver transactions by month, calculating order count, total revenue and average order value. It saves results to `workspace.default.verkaufsdaten_gold`.
+### 1. Bronze Layer — Data Ingestion
 
-**Observed run:** 50 input rows → 47 Silver rows → 8 monthly Gold rows. Missing `bewertung` values are retained because the shown revenue analysis does not depend on them.
+The original CSV dataset contains **50 sales records**.
+
+The raw file is stored in a Databricks Unity Catalog Volume:
+
+`workspace.default.verkaufsdaten_raw`
+
+The source data is preserved for subsequent processing.
+
+### 2. Silver Layer — Data Cleaning
+
+Python and pandas are used to prepare the sales data.
+
+The cleaning process includes:
+
+- Removing exact duplicate records.
+- Replacing missing city values with `Unbekannt`.
+- Standardizing city names.
+- Identifying invalid and missing quantities.
+- Replacing missing quantities with the median.
+- Replacing missing unit prices with the median.
+- Replacing missing discounts with 0%.
+- Excluding records with non-positive prices or invalid discounts.
+- Converting data types for further processing.
+
+The revenue of each transaction is calculated using:
+
+```python
+umsatz_eur = menge * einzelpreis_eur * (1 - rabatt_prozent / 100)
+```
+
+The processed DataFrame is converted into a Spark DataFrame and saved as a Delta table:
+
+`workspace.default.verkaufsdaten_silver`
+
+**Processing result:** 50 original records → 47 cleaned records.
+
+### 3. Gold Layer — Business Analytics
+
+SQL is used to aggregate the cleaned transaction data into monthly business metrics.
+
+The Gold table contains:
+
+- `monat` — Sales month
+- `anzahl_bestellungen` — Number of orders
+- `gesamtumsatz_eur` — Total monthly revenue
+- `durchschnittlicher_bestellwert_eur` — Average order value
+
+The results are stored in:
+
+`workspace.default.verkaufsdaten_gold`
+
+**Processing result:** 8 monthly summary records.
+
+### 4. Workflow Orchestration
+
+The processing workflow is implemented using Databricks Jobs.
+
+```text
+Silver Cleaning Task
+        |
+        v
+Gold Aggregation Task
+```
+
+The Gold task depends on successful completion of the Silver task.
+
+The original pipeline was executed successfully, and a daily schedule was configured.
 
 ## Results
 
-### Monthly revenue
+The sales dashboard provides two visual analyses.
 
-![Monthly sales revenue line chart](screenshots/monthly_revenue.png)
+### Monthly Revenue
 
-### Revenue by city
+The following chart displays the monthly revenue from January to August 2026.
 
-![Revenue by city bar chart](screenshots/sales_by_city.png)
+![Monthly revenue development](screenshots/monthly_revenue.png)
 
-The dashboard identifies a strong increase in the monthly revenue for August and shows the distribution of sales revenue among cities. These screenshots document real Databricks dashboard visuals for the synthetic dataset.
+The synthetic dataset shows a particularly strong increase in revenue in August.
 
-## Project files
+### Revenue by City
+
+The following chart compares total revenue across different cities.
+
+![Revenue by city](screenshots/sales_by_city.png)
+
+Darmstadt generates the highest revenue within the sample dataset, followed by Frankfurt.
+
+These visualizations were created in Databricks and are included as screenshots to make the project results accessible without a Databricks account.
+
+## Project Structure
 
 ```text
-.
-├── README.md
-├── notebooks/
-│   ├── 01_Silver_Cleaning.py
-│   ├── 02_Gold_Monthly_Revenue.sql
-│   └── 03_Analysis_Queries.sql
-├── data/
-│   └── sample_sales.csv
-└── screenshots/
-    ├── monthly_revenue.png
-    └── sales_by_city.png
+databricks-sales-data-pipeline/
+|
+|-- README.md
+|
+|-- data/
+|   |-- sample_sales.csv
+|
+|-- notebooks/
+|   |-- 01_Silver_Cleaning.py
+|   |-- 02_Gold_Monthly_Revenue.sql
+|   |-- 03_Analysis_Queries.sql
+|
+|-- screenshots/
+    |-- monthly_revenue.png
+    |-- sales_by_city.png
 ```
 
-## Running in Databricks
+## How to Run the Project
 
-1. Upload `data/sample_sales.csv` into the Unity Catalog volume `workspace.default.verkaufsdaten_raw` under the filename `data_engineering_50_verkaufsdaten.csv` (or update `SOURCE_CSV` in the Silver script).
-2. Import `notebooks/01_Silver_Cleaning.py` as a Python notebook and run it using a Databricks Spark session.
-3. Import and run `notebooks/02_Gold_Monthly_Revenue.sql` as a SQL notebook.
-4. Optionally run `notebooks/03_Analysis_Queries.sql` and create visualizations in the dashboard UI.
-5. For automation, configure a Databricks Job with two dependent notebook tasks: **Silver → Gold**.
+1. Set up a Databricks workspace with access to Unity Catalog.
+2. Upload `data/sample_sales.csv` to a Unity Catalog Volume using the filename `data_engineering_50_verkaufsdaten.csv`.
+3. Import and run `01_Silver_Cleaning.py` to generate the Silver table.
+4. Execute `02_Gold_Monthly_Revenue.sql` to generate the Gold table.
+5. Run `03_Analysis_Queries.sql` for additional sales analysis.
+6. Create the dashboard using the resulting tables.
+7. Optionally configure a Databricks Job to orchestrate Silver and Gold processing.
 
-**Important:** The cleaned GitHub version of the Silver script was refactored from the working notebook and has **not yet been independently rerun against the Databricks source file**. The success of the original scheduled pipeline does not constitute a test of the refactored script. In the Silver script, `mode("overwrite")` replaces the Silver table on every run. The Gold script uses `CREATE OR REPLACE TABLE` similarly.
+## Validation and Limitations
 
-## Scope and next improvements
+- The original Silver-to-Gold Databricks Job completed successfully.
+- The cleaned GitHub version of the Silver script has not yet been independently rerun in Databricks.
+- The current pipeline reprocesses a static CSV dataset rather than incrementally ingesting new files.
+- The Silver and Gold tables are replaced during each pipeline execution.
+- The dataset is synthetic and does not contain real customer information.
 
-- Extend ingestion to new incremental files instead of reprocessing the same CSV each day.
-- Add reusable data-quality tests and schema checks.
-- Export a workflow/job configuration for reproducibility.
-- Build larger datasets to demonstrate distributed Spark processing.
+## Future Improvements
 
-**Note:** All example sales data is synthetic; screenshots do not expose Databricks login details or tokens.
+- Implement incremental data ingestion.
+- Introduce automated data-quality tests.
+- Add schema validation and error logging.
+- Export the Databricks Job configuration.
+- Evaluate the pipeline with larger datasets.
+
+## Project Purpose
+
+This project was developed to apply Data Engineering concepts in a practical environment, including data preparation, Delta Lake storage, SQL-based analytics, workflow automation and business-oriented visualization.
+
+It serves as a portfolio project for **Working Student opportunities in Data Engineering, Data Analytics and Business Intelligence**.
+
